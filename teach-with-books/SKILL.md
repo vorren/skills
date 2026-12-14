@@ -174,6 +174,51 @@ else
 fi
 ```
 
+**Extracting images from PDFs:**
+
+If the PDF contains images (diagrams, figures, charts), extract them for reference:
+```bash
+# Create images directory
+mkdir -p "books/images"
+
+# Extract all images from PDF
+pdfimages -all "books/filename.pdf" "books/images/img"
+
+# Convert extracted images to PNG for better compatibility
+cd "books/images"
+for img in *.ppm *.pbm *.pgm; do
+    if [ -f "$img" ]; then
+        convert "$img" "${img%.*}.png"
+        rm "$img"
+    fi
+done
+cd ../..
+
+# Create an index of extracted images
+echo "Extracted $(ls books/images/*.png 2>/dev/null | wc -l) images from PDF"
+```
+
+**OCR processing for images:**
+
+If you need to extract text from specific images (diagrams, charts with text):
+```bash
+# Check if tesseract is installed
+if ! command -v tesseract &> /dev/null; then
+    echo "tesseract not found. Install it:"
+    echo "  macOS: brew install tesseract"
+    echo "  Linux: sudo apt-get install tesseract-ocr"
+    echo "  Windows: Download from https://github.com/UB-Mannheim/tesseract/wiki"
+    exit 1
+fi
+
+# Run OCR on a specific image
+tesseract "books/images/img-001.png" "books/images/img-001" -l eng
+
+# This creates img-001.txt with the extracted text
+```
+
+**Note on image OCR:** OCR works best on clean, high-contrast images. For diagrams with small text or complex layouts, manual transcription may be more accurate.
+
 **Handling large files:**
 
 For books over 100 pages, offer options:
@@ -296,10 +341,14 @@ When generating lessons with `/teach`, use the indexed books to:
 When citing books in lessons, use both chapter/section AND page number:
 ```html
 <p>
-  As Stroustrup explains in Chapter 3.2, page 62 of <em>Programming: Principles and Practice Using C++</em>,
+  As Stroustrup explains in Chapter 4.3 (PDF §3.3), page 62 of <em>Programming: Principles and Practice Using C++</em>,
   variables are named objects that hold values.
 </p>
 ```
+
+**Note on chapter numbering:** Some PDFs may have internal section numbering (§3.x) that differs from the physical book's chapter numbering (Chapter 4). When this occurs, cite both to avoid confusion:
+- Physical book: Chapter 4
+- PDF internal: §3.x
 
 This provides maximum flexibility for the user to locate the reference in their copy.
 
@@ -319,6 +368,32 @@ If multiple books use different terminology for the same concept, use both terms
 ```
 
 This teaches the user that different sources use different vocabularies, which is valuable for interviews and real-world collaboration.
+
+**Handling chapter numbering discrepancies:**
+
+Some PDFs have internal section numbering that differs from the physical book's chapter numbering. For example:
+- PDF shows: §3.1, §3.2, §3.3
+- Physical book shows: Chapter 4.1, Chapter 4.2, Chapter 4.3
+
+When this occurs:
+1. Document the mapping in `BOOK-INDEX.md`
+2. In lessons, cite both: "Chapter 4.3 (PDF §3.3)"
+3. Add a note in the lesson explaining the discrepancy
+
+Example `BOOK-INDEX.md` entry:
+```markdown
+## Programming: Principles and Practice Using C++
+- **PDF Section Mapping:** PDF §3.x corresponds to Chapter 4 in physical book
+- **Note:** The PDF uses §3.x for section numbering, but the physical 3rd edition uses Chapter 4
+```
+
+Example lesson integration:
+```html
+<p>
+  Stroustrup covers iteration in Chapter 4.4.2 (PDF §3.4.2). 
+  <em>Note: The PDF uses §3.x numbering, but this is Chapter 4 in the physical book.</em>
+</p>
+```
 
 Example integration in a lesson:
 
